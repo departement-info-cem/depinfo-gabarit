@@ -1,0 +1,34 @@
+name: Vérifier la taille de la PR
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  LIMITE_KO: 1024
+
+jobs:
+  taille:
+    name: Vérifier la taille de la PR
+    # Inutile dans les cours créés à partir du gabarit
+    if: github.repository == 'departement-info-cem/depinfo-gabarit'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Mesurer ce que la PR ajoute à l'historique
+        run: |
+          # HEAD est la fusion de la PR : HEAD^1 est main, HEAD^2 est la branche de la PR
+          ko=$(( $(git rev-list --objects --disk-usage HEAD^1..HEAD^2) / 1024 ))
+          echo "Cette PR ajoute $ko Ko à l'historique (limite : $LIMITE_KO Ko)."
+          if [ "$ko" -gt "$LIMITE_KO" ]; then
+            echo "::error title=PR trop lourde::Cette PR ajoute $ko Ko au gabarit (limite : $LIMITE_KO Ko). Vise-t-elle le bon dépôt ? Pour un cours, choisissez le dépôt du cours comme « base repository ». Si elle vient d'un ancien clone du gabarit, reclonez-le et refaites vos changements. Si cet ajout est voulu, augmentez LIMITE_KO dans verifier-taille-pr.yml."
+            exit 1
+          fi
