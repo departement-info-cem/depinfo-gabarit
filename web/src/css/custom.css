@@ -188,6 +188,14 @@ html[data-theme="dark"] .navbar {
   background-color: var(--cem-vert);
 }
 
+/* Logo statique pour qui a réduit les animations dans son système : le curseur
+   de logo.svg clignote sans arrêt. */
+@media (prefers-reduced-motion: reduce) {
+  .navbar__logo img {
+    content: url("../../static/img/logo-statique.svg");
+  }
+}
+
 /* Menu mobile : même carte que la barre latérale. */
 .navbar-sidebar {
   background-color: var(--cem-fond-menu);
