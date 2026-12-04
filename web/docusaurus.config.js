@@ -26,6 +26,19 @@ const config = {
     locales: ["fr"],
   },
 
+  // Tous les sites de info.cegepmontpetit.ca partagent le même localStorage. Un
+  // thème inconnu de Docusaurus (ex. : « clair », enregistré par le site du
+  // département en novembre 2026) cache le logo et l'icône du bouton de thème.
+  // Il est donc effacé avant que Docusaurus le lise.
+  headTags: [
+    {
+      tagName: "script",
+      attributes: {},
+      innerHTML:
+        'try { if (!["light", "dark"].includes(localStorage.getItem("theme"))) localStorage.removeItem("theme"); } catch {}',
+    },
+  ],
+
   stylesheets: [
     {
       href: 'https://fonts.googleapis.com',
