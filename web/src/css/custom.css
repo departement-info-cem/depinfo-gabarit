@@ -188,8 +188,8 @@ html[data-theme="dark"] .navbar {
   background-color: var(--cem-vert);
 }
 
-/* Logo statique pour qui a réduit les animations dans son système : le curseur
-   de logo.svg clignote sans arrêt. */
+/* Logo statique pour qui a réduit les animations dans son système : logo.svg
+   se dessine, puis son curseur clignote quatre fois. */
 @media (prefers-reduced-motion: reduce) {
   .navbar__logo img {
     content: url("../../static/img/logo-statique.svg");
