@@ -1,10 +1,14 @@
-name: Générer les zips de code
+# Le nom du fichier ne doit pas changer : le tag des releases (labs-N)
+# utilise github.run_number, qui repartirait à 1 avec un nouveau fichier.
+name: Générer les zips de code et les PDF
 
 on:
   push:
     branches: [main]
     paths:
       - 'code/**'
+      - 'papier/**'
+      - '.github/workflows/generer-zips-code.yml'
 
 permissions:
   contents: write
@@ -28,9 +32,40 @@ jobs:
             (cd "$subdir" && zip -r "${GITHUB_WORKSPACE}/zips/code-${name}.zip" .)
             done
 
+      - name: Installer Typst
+        uses: typst-community/setup-typst@v5
+        with:
+          typst-version: 0.15.1
+
+      # papier/theme/sous-theme/fichier.typ devient theme-sous-theme-fichier.pdf.
+      # Les fichiers et dossiers dont le nom commence par _ ne sont pas compilés
+      # (gabarits, modules importés, polices).
+      - name: Compiler les fichiers Typst de papier/
+        run: |
+            export LC_ALL=C # pour que [A-Za-z] refuse les lettres accentuées
+            mkdir -p pdfs
+            [ -d papier ] || exit 0
+            while IFS= read -r -d '' fichier; do
+              relatif=${fichier#papier/}
+              if [[ ! "$relatif" =~ ^([A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+\.typ$ ]]; then
+                echo "::error file=$fichier::Nom invalide : utilisez seulement des lettres sans accents, des chiffres, des points, des tirets et des traits de soulignement (pas d'espaces)."
+                exit 1
+              fi
+              nom="${relatif%.typ}"
+              nom="${nom//\//-}.pdf"
+              if [ -e "pdfs/$nom" ]; then
+                echo "::error file=$fichier::Un autre fichier de papier/ produit déjà $nom. Renommez l'un des deux."
+                exit 1
+              fi
+              echo "$fichier -> $nom"
+              typst compile --root papier --font-path papier/_polices "$fichier" "pdfs/$nom"
+            done < <(find papier \( -name '_*' -o -name '.*' \) -prune -o -type f -name '*.typ' -print0 | sort -z)
+
       - name: Créer la release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: labs-${{ github.run_number }}
           name: "Labs — build ${{ github.run_number }}"
-          files: zips/*.zip
+          files: |
+            zips/*.zip
+            pdfs/*.pdf
